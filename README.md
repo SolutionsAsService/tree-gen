@@ -58,6 +58,18 @@ at 4x about 5 ms, the 160x68 forest at 8x about 5 ms (time to download, includin
 
 ## Notes
 
-- Deployment: the app is one binary plus `public/`, `resources/views/` and `storage/` (see the framework's deployment guide).
-  It is a server, not a static site, so it does not use the static Shadw and Vercel files.
+- Deployment on Shadw: `fluid.json` runs the prebuilt static binary `bin/tree-gen` as one function (`runtime: rust`, the
+  zero-build lane), with `public/build/` committed so the host needs no Node or Cargo. Shadw gives the process `$PORT`;
+  `LARAVEL_CLOUD=1` makes the framework listen on it. With no `APP_KEY` and no `.env`, the server makes a random key at
+  start (the app keeps nothing in sessions), so no secret sits in `fluid.json`. Production mode needs `APP_URL` to match the
+  host, so change it in `fluid.json` if the site lives at another address.
+- After changing Rust or the frontend, rebuild and commit the artifacts:
+
+  ```sh
+  npm run build
+  rustup target add x86_64-unknown-linux-musl   # and install musl-tools
+  cargo build --release --target x86_64-unknown-linux-musl
+  cp target/x86_64-unknown-linux-musl/release/tree-gen bin/tree-gen
+  ```
+
 - Credit: work here is credited to SolutionsAsService only (see [CLAUDE.md](CLAUDE.md)).

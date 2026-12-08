@@ -39,6 +39,7 @@ Frontier at close: see Open frontier.
   close: rerun with setting `full`, seats chosen with `scripts/pick_panel.py`.
 - Mobile Floor checked by hand-written probes only; `check_floor.py` was not run.
 - Light-mode palette not made. Shadw/Vercel static files not added: this is a Rust server, which the static-site rule
-  cannot host. A static export of the Atlas is a possible later move.
+  cannot host. It deploys through `fluid.json` as a prebuilt `rust` function instead (2026-12-08); that lane was run from a
+  clean checkout locally, not yet on a Shadw node.
 - ΔE of palm and acacia is exactly 30.0, at the floor.
 - Species variety: pine variants were too alike and were widened late; not re-viewed after the change.

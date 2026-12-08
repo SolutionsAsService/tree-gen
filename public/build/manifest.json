@@ -1,0 +1,88 @@
+{
+  "_Layout-BN6WkmMt.js": {
+    "file": "assets/Layout-BN6WkmMt.js",
+    "name": "Layout",
+    "imports": [
+      "resources/js/app.tsx",
+      "_jsx-runtime-BZi9cxqW.js"
+    ]
+  },
+  "_jsx-runtime-BZi9cxqW.js": {
+    "file": "assets/jsx-runtime-BZi9cxqW.js",
+    "name": "jsx-runtime",
+    "imports": [
+      "_rolldown-runtime-WkwZ5CU-.js"
+    ]
+  },
+  "_rolldown-runtime-WkwZ5CU-.js": {
+    "file": "assets/rolldown-runtime-WkwZ5CU-.js",
+    "name": "rolldown-runtime"
+  },
+  "_trees-SW_A8i-k.js": {
+    "file": "assets/trees-SW_A8i-k.js",
+    "name": "trees"
+  },
+  "resources/js/app.tsx": {
+    "file": "assets/app-BleGZE8n.js",
+    "name": "app",
+    "src": "resources/js/app.tsx",
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-WkwZ5CU-.js"
+    ],
+    "dynamicImports": [
+      "resources/js/pages/Atlas.tsx",
+      "resources/js/pages/Docs.tsx",
+      "resources/js/pages/Error.tsx",
+      "resources/js/pages/Studio.tsx"
+    ],
+    "css": [
+      "assets/app-B3aHxMOu.css"
+    ]
+  },
+  "resources/js/pages/Atlas.tsx": {
+    "file": "assets/Atlas-DGOpe3u3.js",
+    "name": "Atlas",
+    "src": "resources/js/pages/Atlas.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-WkwZ5CU-.js",
+      "resources/js/app.tsx",
+      "_Layout-BN6WkmMt.js",
+      "_trees-SW_A8i-k.js",
+      "_jsx-runtime-BZi9cxqW.js"
+    ]
+  },
+  "resources/js/pages/Docs.tsx": {
+    "file": "assets/Docs-Dfzi4O4i.js",
+    "name": "Docs",
+    "src": "resources/js/pages/Docs.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Layout-BN6WkmMt.js",
+      "_jsx-runtime-BZi9cxqW.js"
+    ]
+  },
+  "resources/js/pages/Error.tsx": {
+    "file": "assets/Error-CNqFv-Dn.js",
+    "name": "Error",
+    "src": "resources/js/pages/Error.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-BZi9cxqW.js"
+    ]
+  },
+  "resources/js/pages/Studio.tsx": {
+    "file": "assets/Studio-DuuA4E4f.js",
+    "name": "Studio",
+    "src": "resources/js/pages/Studio.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-WkwZ5CU-.js",
+      "resources/js/app.tsx",
+      "_Layout-BN6WkmMt.js",
+      "_trees-SW_A8i-k.js",
+      "_jsx-runtime-BZi9cxqW.js"
+    ]
+  }
+}
