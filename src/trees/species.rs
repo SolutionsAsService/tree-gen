@@ -518,30 +518,41 @@ fn cactus(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
 /// A full-grown oak for a world where a mouse is tiny: flared roots, a thick barked trunk, heavy limbs splaying into
 /// a canopy made of several layers of leaf clusters.
 fn giant_oak(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
-    let h = n * rng.range(0.44, 0.5);
-    let w = n * rng.range(0.1, 0.125);
-    let crown = gy - h - n * 0.13;
-    c.trunk(cx, gy, cx, gy - h * 0.22, 0.0, w * 2.1, w * 1.3, TRUNK, false);
-    c.trunk(cx, gy - h * 0.22, cx + rng.range(-0.02, 0.02) * n, gy - h, rng.range(-0.02, 0.02) * n, w * 1.3, w * 0.95, TRUNK, false);
+    // From 192 px up the oak is an ancient one: the trunk runs off the top of the sprite and the crown is cropped, so up close
+    // it fills the view and from far away it still reads as huge.
+    let big = n >= 192.0;
+    let h = n * if big { rng.range(0.74, 0.82) } else { rng.range(0.44, 0.5) };
+    let w = n * if big { rng.range(0.15, 0.18) } else { rng.range(0.1, 0.125) };
+    let crown = gy - h - n * if big { 0.05 } else { 0.15 };
+    c.trunk(cx, gy, cx, gy - h * 0.2, 0.0, w * 2.3, w * 1.35, TRUNK, false);
+    c.trunk(cx, gy - h * 0.2, cx + rng.range(-0.02, 0.02) * n, gy - h, rng.range(-0.02, 0.02) * n, w * 1.35, w * 1.0, TRUNK, false);
     for side in [-1.0f32, 1.0] {
-        for k in 0..2 {
-            let reach = w * (1.1 + k as f32 * 0.7) + rng.range(0.0, w * 0.4);
-            c.trunk(cx + side * w * 0.8, gy - 1.0, cx + side * (w + reach), gy + 1.0, 0.0, w * 0.55, w * 0.25, TRUNK, false);
+        for k in 0..3 {
+            let reach = w * (0.9 + k as f32 * 0.6) + rng.range(0.0, w * 0.4);
+            c.trunk(cx + side * w * 0.9, gy - 1.0, cx + side * (w + reach), gy + 1.0, 0.0, w * 0.5, w * 0.2, TRUNK, false);
         }
     }
-    let fork = gy - h * 0.92;
-    for (dx, up, wd) in [(-0.2f32, 0.2f32, 0.55f32), (0.19, 0.22, 0.55), (-0.05, 0.32, 0.45), (0.08, 0.34, 0.4)] {
+    let fork = gy - h * 0.9;
+    for (dx, up, wd) in [(-0.26f32, 0.16f32, 0.6f32), (0.25, 0.18, 0.6), (-0.07, 0.3, 0.5), (0.1, 0.32, 0.45)] {
         c.trunk(cx, fork, cx + dx * n, fork - up * n, rng.range(-0.02, 0.02) * n, w * wd * 1.1, w * wd * 0.5, TRUNK, false);
     }
-    let layers = [
-        (crown + n * 0.02, n * 0.3, n * 0.1, 16 + (n / 12.0) as usize, n * 0.06, n * 0.12),
-        (crown - n * 0.06, n * 0.25, n * 0.11, 14 + (n / 14.0) as usize, n * 0.06, n * 0.11),
-        (crown - n * 0.16, n * 0.17, n * 0.09, 12 + (n / 16.0) as usize, n * 0.05, n * 0.1),
-    ];
-    for (cy, sx, sy, count, r0, r1) in layers {
-        canopy(c, rng, cx, cy, sx, sy, count, r0, r1);
+    // Crown: separate clumps, each lit on its own, so the canopy has structure rather than one soft ball.
+    let spread = if big { 0.5 } else { 0.3 };
+    let clumps = if big { 9 } else { 6 };
+    for i in 0..clumps {
+        let t = i as f32 / (clumps - 1) as f32;
+        let x = cx + (t - 0.5) * 2.0 * n * spread + rng.range(-0.03, 0.03) * n;
+        let y = crown + (0.5 - (t - 0.5).abs()) * n * 0.1 + rng.range(-0.04, 0.06) * n;
+        let (rx, ry) = (n * rng.range(0.14, 0.2), n * rng.range(0.1, 0.14));
+        for k in 0..4 {
+            let a = rng.range(0.0, 2.0 * PI);
+            c.blob(x + a.cos() * rx * 0.5, y + a.sin() * ry * 0.5, rx * 0.55, ry * 0.6, LEAF);
+            if k == 0 {
+                c.blob(x, y, rx, ry, LEAF);
+            }
+        }
     }
-    c.blob(cx - n * 0.02, crown - n * 0.22, n * 0.15, n * 0.09, LEAF);
+    c.blob(cx - n * 0.02, crown - n * 0.1, n * 0.2, n * 0.1, LEAF);
 }
 
 /// A sapling: a thin trunk, a couple of twigs and a small tuft of leaves. Small enough for a mouse to fell.

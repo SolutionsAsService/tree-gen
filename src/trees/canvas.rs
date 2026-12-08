@@ -152,7 +152,7 @@ impl Canvas {
                 if !(TRUNK..=TRUNK + 2).contains(&s) {
                     continue;
                 }
-                let groove = hash(x, y / run, salt) < 0.24;
+                let groove = hash(x / 2, y / run, salt) < 0.3;
                 if groove && s > TRUNK {
                     self.set(x, y, s - 1);
                 } else if !groove && s < TRUNK + 2 && hash(x, y, salt ^ 3) < 0.035 {

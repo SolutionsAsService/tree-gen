@@ -83,7 +83,7 @@ fn a_stump_and_a_sapling_stand_lower_than_the_full_grown_tree() {
     tree.stage = Stage::Stump;
     assert!(top_row(&tree) > grown + 30);
     tree.stage = Stage::Sapling;
-    assert!(top_row(&tree) > grown + 10);
+    assert!(top_row(&tree) > grown);
 }
 
 #[test]

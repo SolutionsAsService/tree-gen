@@ -7,7 +7,7 @@ fn main() {
     let out = args.next().unwrap_or_else(|| "game_trees".into());
     let pal = palette(&args.next().unwrap_or_else(|| "meadow".into()));
     std::fs::create_dir_all(&out).expect("create the output directory");
-    let look = |species, seed, size, stage| Look { species, seed, size, stage, outline: true, shadow: true, dither: true, bloom: 0 };
+    let look = |species, seed, size: u32, stage| Look { species, seed, size, stage, outline: true, shadow: true, dither: size < 192, bloom: 0 };
     let mut jobs = Vec::new();
     for (i, seed) in [3u64, 8, 14].into_iter().enumerate() {
         jobs.push((format!("oak_giant_{i}"), look(Species::Oak, seed, 256, Stage::Grown)));
