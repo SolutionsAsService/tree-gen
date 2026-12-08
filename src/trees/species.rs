@@ -95,8 +95,10 @@ fn grown(c: &mut Canvas, rng: &mut Rng, look: &Look, n: f32, gy: f32, cx: f32, s
     match look.species {
         Species::Oak if n >= 96.0 => giant_oak(c, rng, n, gy, cx),
         Species::Oak => oak(c, rng, n, gy, cx),
+        Species::Pine if n >= 192.0 => giant_pine(c, rng, n, gy, cx),
         Species::Pine => pine(c, rng, n, gy, cx, snowy),
         Species::Palm => palm(c, rng, n, gy, cx),
+        Species::Birch if n >= 192.0 => giant_birch(c, rng, n, gy, cx),
         Species::Birch => birch(c, rng, n, gy, cx),
         Species::Willow => willow(c, rng, n, gy, cx),
         Species::Acacia => acacia(c, rng, n, gy, cx),
@@ -553,6 +555,92 @@ fn giant_oak(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
         }
     }
     c.blob(cx - n * 0.02, crown - n * 0.1, n * 0.2, n * 0.1, LEAF);
+    if big {
+        // Details that only show up close: knot holes, moss on the lit side of the buttresses, hanging leaves under the crown.
+        for _ in 0..3 {
+            let (kx, ky) = (cx + rng.range(-0.6, 0.6) * w, gy - rng.range(0.15, 0.6) * h);
+            c.ellipse(kx, ky, w * 0.14, w * 0.2, TRUNK);
+            c.ellipse(kx + 1.0, ky + 1.0, w * 0.09, w * 0.14, TRUNK + 2);
+        }
+        for _ in 0..40 {
+            let x = cx - w * rng.range(0.2, 1.4);
+            let y = gy - rng.range(0.0, 0.3) * h;
+            if (TRUNK..=TRUNK + 2).contains(&c.get(x.round() as i32, y.round() as i32)) {
+                c.set(x.round() as i32, y.round() as i32, LEAF + 1);
+                c.set(x.round() as i32, y.round() as i32 + 1, LEAF);
+            }
+        }
+    }
+}
+
+/// An old pine: a trunk wider than a mouse's whole house that runs off the top, with drooping tiers of needles
+/// that overlap in ragged layers.
+fn giant_pine(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
+    let w = n * rng.range(0.11, 0.14);
+    c.trunk(cx, gy, cx, gy - n * 0.2, 0.0, w * 2.1, w * 1.3, TRUNK, false);
+    c.trunk(cx, gy - n * 0.2, cx + rng.range(-0.02, 0.02) * n, -4.0, rng.range(-0.02, 0.02) * n, w * 1.3, w * 0.8, TRUNK, false);
+    for side in [-1.0f32, 1.0] {
+        for k in 0..3 {
+            let reach = w * (0.8 + k as f32 * 0.5) + rng.range(0.0, w * 0.4);
+            c.trunk(cx + side * w * 0.9, gy - 1.0, cx + side * (w + reach), gy + 1.0, 0.0, w * 0.45, w * 0.18, TRUNK, false);
+        }
+    }
+    let tiers = 11;
+    for t in 0..tiers {
+        let f = t as f32 / (tiers - 1) as f32;
+        let y = n * 0.03 + f * n * 0.68 + rng.range(-0.015, 0.015) * n;
+        let hw = n * (0.12 + 0.3 * f) * rng.range(0.85, 1.1);
+        for side in [-1.0f32, 1.0] {
+            let reach = hw * rng.range(0.85, 1.1);
+            for k in 0..7 {
+                let u = (k + 1) as f32 / 7.0;
+                let bx = cx + side * (w * 0.6 + (reach - w * 0.6) * u);
+                let by = y + u * n * 0.1 + rng.range(-0.015, 0.02) * n;
+                let r = n * (0.085 - 0.04 * u) * rng.range(0.75, 1.2);
+                c.blob(bx, by, r, r * 0.8, LEAF);
+            }
+        }
+        c.blob(cx, y + n * 0.01, w * 1.3, n * 0.035, LEAF);
+    }
+}
+
+/// An old birch: a thick pale trunk with black peeling marks and horizontal scars, a few heavy limbs, and a crown of clumps.
+fn giant_birch(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
+    let w = n * rng.range(0.12, 0.15);
+    let lean = rng.range(-0.02, 0.02) * n;
+    c.trunk(cx, gy, cx, gy - n * 0.15, 0.0, w * 1.9, w * 1.25, PALE, false);
+    c.trunk(cx, gy - n * 0.15, cx + lean, gy - n * 0.7, rng.range(-0.02, 0.02) * n, w * 1.25, w * 0.95, PALE, false);
+    let mut y = gy - 2.0;
+    while y > gy - n * 0.7 {
+        let half = w * (1.0 - 0.3 * (gy - y) / (n * 0.7)) * 0.95;
+        let x0 = cx + lean * (gy - y) / (n * 0.7) - half + rng.range(0.0, half);
+        let run = rng.range(0.25, 0.9) * half;
+        for dx in 0..run.round() as i32 {
+            c.set(x0.round() as i32 + dx, y.round() as i32, TRUNK);
+            if rng.chance(0.5) {
+                c.set(x0.round() as i32 + dx, y.round() as i32 + 1, TRUNK);
+            }
+        }
+        y -= rng.range(2.0, 5.0);
+    }
+    for side in [-1.0f32, 1.0] {
+        c.trunk(cx + side * w * 0.9, gy - 1.0, cx + side * w * 2.0, gy + 1.0, 0.0, w * 0.4, w * 0.15, PALE, false);
+    }
+    let fork = gy - n * 0.66;
+    for (dx, up) in [(-0.2f32, 0.1f32), (0.18, 0.12), (-0.04, 0.14), (0.1, 0.08)] {
+        c.trunk(cx + lean, fork, cx + lean + dx * n, fork - up * n, rng.range(-0.02, 0.02) * n, w * 0.5, w * 0.25, PALE, false);
+    }
+    for i in 0..8 {
+        let t = i as f32 / 7.0;
+        let x = cx + (t - 0.5) * 2.0 * n * 0.42 + rng.range(-0.03, 0.03) * n;
+        let y = n * (0.14 + (t - 0.5).abs() * 0.16) + rng.range(-0.04, 0.05) * n;
+        let (rx, ry) = (n * rng.range(0.12, 0.17), n * rng.range(0.09, 0.14));
+        for _ in 0..3 {
+            let a = rng.range(0.0, 2.0 * PI);
+            c.blob(x + a.cos() * rx * 0.5, y + a.sin() * ry * 0.5, rx * 0.55, ry * 0.6, LEAF);
+        }
+        c.blob(x, y, rx, ry, LEAF);
+    }
 }
 
 /// A sapling: a thin trunk, a couple of twigs and a small tuft of leaves. Small enough for a mouse to fell.
