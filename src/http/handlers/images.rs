@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::trees::{self, Bg, Look, PALETTES, SIZES, SPECIES, Species};
+use crate::trees::{self, Bg, Look, PALETTES, SIZES, SPECIES, STAGES, Species, Stage};
 
 /// Every image endpoint reads the same parameters; each uses the ones that apply to it.
 #[laravel::query]
@@ -14,6 +14,8 @@ pub struct TreeQuery {
     pub palette: String,
     #[default = 32]
     pub size: u32,
+    #[default]
+    pub stage: String,
     #[default = 8]
     pub scale: u32,
     #[default = 1]
@@ -42,6 +44,7 @@ impl TreeQuery {
             species: Species::parse_list(&self.species)[0],
             seed: self.seed,
             size: Look::clamp_size(self.size),
+            stage: Stage::parse(&self.stage),
             outline: self.outline != 0,
             shadow: self.shadow != 0,
             dither: self.dither != 0,
@@ -141,6 +144,7 @@ pub fn catalog_value() -> Value {
             })
         }).collect::<Vec<_>>(),
         "sizes": SIZES,
+        "stages": STAGES.iter().map(|s| s.id()).collect::<Vec<_>>(),
     })
 }
 

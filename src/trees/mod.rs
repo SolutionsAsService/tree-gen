@@ -10,7 +10,36 @@ pub use palette::{PALETTES, Palette, palette};
 pub use render::{Bg, forest, sheet, tree_json, tree_png, tree_svg};
 pub use species::{SPECIES, Species};
 
-pub const SIZES: [u32; 6] = [16, 24, 32, 48, 64, 96];
+/// 128 to 256 are for giant trees seen from far away: a mouse-scale world needs a full-grown tree to fill the screen.
+pub const SIZES: [u32; 9] = [16, 24, 32, 48, 64, 96, 128, 192, 256];
+
+/// Where a tree is in its life: a sapling to be cut, a full-grown tree, the stump it leaves, or the felled log.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Stage {
+    #[default]
+    Grown,
+    Sapling,
+    Stump,
+    Log,
+}
+
+pub const STAGES: [Stage; 4] = [Stage::Grown, Stage::Sapling, Stage::Stump, Stage::Log];
+
+impl Stage {
+    pub fn id(self) -> &'static str {
+        match self {
+            Stage::Grown => "grown",
+            Stage::Sapling => "sapling",
+            Stage::Stump => "stump",
+            Stage::Log => "log",
+        }
+    }
+
+    /// Unknown names are the full-grown tree.
+    pub fn parse(id: &str) -> Stage {
+        STAGES.iter().copied().find(|s| s.id() == id.trim()).unwrap_or_default()
+    }
+}
 
 /// SplitMix64: tiny, fast, and identical on every platform.
 #[derive(Clone)]
@@ -65,6 +94,7 @@ pub struct Look {
     pub species: Species,
     pub seed: u64,
     pub size: u32,
+    pub stage: Stage,
     pub outline: bool,
     pub shadow: bool,
     pub dither: bool,

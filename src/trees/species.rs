@@ -2,7 +2,7 @@ use std::f32::consts::PI;
 
 use super::canvas::Canvas;
 use super::palette::{ACCENT, LEAF, PALE, TRUNK};
-use super::{Look, Rng};
+use super::{Look, Rng, Stage, hash};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Species {
@@ -79,27 +79,38 @@ pub fn paint(look: &Look, snowy: bool) -> Canvas {
     let n = look.size as f32;
     let gy = (n * 0.92).floor();
     let cx = n / 2.0 + rng.range(-0.04, 0.04) * n;
-    match look.species {
-        Species::Oak => oak(&mut c, &mut rng, n, gy, cx),
-        Species::Pine => pine(&mut c, &mut rng, n, gy, cx, snowy),
-        Species::Palm => palm(&mut c, &mut rng, n, gy, cx),
-        Species::Birch => birch(&mut c, &mut rng, n, gy, cx),
-        Species::Willow => willow(&mut c, &mut rng, n, gy, cx),
-        Species::Acacia => acacia(&mut c, &mut rng, n, gy, cx),
-        Species::Dead => dead(&mut c, &mut rng, n, gy, cx),
-        Species::Bush => bush(&mut c, &mut rng, n, gy, cx),
-        Species::Cactus => cactus(&mut c, &mut rng, n, gy, cx),
-    }
-    if !matches!(
-        look.species,
-        Species::Dead | Species::Pine | Species::Palm | Species::Cactus
-    ) {
-        c.bloom(look.bloom, ACCENT, &mut rng);
+    match look.stage {
+        Stage::Sapling => sapling(&mut c, &mut rng, n, gy, cx),
+        Stage::Stump => stump(&mut c, &mut rng, n, gy, cx),
+        Stage::Log => felled(&mut c, &mut rng, n, gy),
+        Stage::Grown => grown(&mut c, &mut rng, look, n, gy, cx, snowy),
     }
     if look.outline {
         c.outline();
     }
     c
+}
+
+fn grown(c: &mut Canvas, rng: &mut Rng, look: &Look, n: f32, gy: f32, cx: f32, snowy: bool) {
+    match look.species {
+        Species::Oak if n >= 96.0 => giant_oak(c, rng, n, gy, cx),
+        Species::Oak => oak(c, rng, n, gy, cx),
+        Species::Pine => pine(c, rng, n, gy, cx, snowy),
+        Species::Palm => palm(c, rng, n, gy, cx),
+        Species::Birch => birch(c, rng, n, gy, cx),
+        Species::Willow => willow(c, rng, n, gy, cx),
+        Species::Acacia => acacia(c, rng, n, gy, cx),
+        Species::Dead => dead(c, rng, n, gy, cx),
+        Species::Bush => bush(c, rng, n, gy, cx),
+        Species::Cactus => cactus(c, rng, n, gy, cx),
+    }
+    if !matches!(
+        look.species,
+        Species::Dead | Species::Pine | Species::Palm | Species::Cactus
+    ) {
+        c.bloom(look.bloom, ACCENT, rng);
+    }
+    c.bark(look.seed ^ 0x5eed);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -501,5 +512,114 @@ fn cactus(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
     if rng.chance(0.7) {
         c.set(cx.round() as i32, (gy - h).round() as i32 - 1, ACCENT);
         c.set(cx.round() as i32 - 1, (gy - h).round() as i32, ACCENT);
+    }
+}
+
+/// A full-grown oak for a world where a mouse is tiny: flared roots, a thick barked trunk, heavy limbs splaying into
+/// a canopy made of several layers of leaf clusters.
+fn giant_oak(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
+    let h = n * rng.range(0.44, 0.5);
+    let w = n * rng.range(0.1, 0.125);
+    let crown = gy - h - n * 0.13;
+    c.trunk(cx, gy, cx, gy - h * 0.22, 0.0, w * 2.1, w * 1.3, TRUNK, false);
+    c.trunk(cx, gy - h * 0.22, cx + rng.range(-0.02, 0.02) * n, gy - h, rng.range(-0.02, 0.02) * n, w * 1.3, w * 0.95, TRUNK, false);
+    for side in [-1.0f32, 1.0] {
+        for k in 0..2 {
+            let reach = w * (1.1 + k as f32 * 0.7) + rng.range(0.0, w * 0.4);
+            c.trunk(cx + side * w * 0.8, gy - 1.0, cx + side * (w + reach), gy + 1.0, 0.0, w * 0.55, w * 0.25, TRUNK, false);
+        }
+    }
+    let fork = gy - h * 0.92;
+    for (dx, up, wd) in [(-0.2f32, 0.2f32, 0.55f32), (0.19, 0.22, 0.55), (-0.05, 0.32, 0.45), (0.08, 0.34, 0.4)] {
+        c.trunk(cx, fork, cx + dx * n, fork - up * n, rng.range(-0.02, 0.02) * n, w * wd * 1.1, w * wd * 0.5, TRUNK, false);
+    }
+    let layers = [
+        (crown + n * 0.02, n * 0.3, n * 0.1, 16 + (n / 12.0) as usize, n * 0.06, n * 0.12),
+        (crown - n * 0.06, n * 0.25, n * 0.11, 14 + (n / 14.0) as usize, n * 0.06, n * 0.11),
+        (crown - n * 0.16, n * 0.17, n * 0.09, 12 + (n / 16.0) as usize, n * 0.05, n * 0.1),
+    ];
+    for (cy, sx, sy, count, r0, r1) in layers {
+        canopy(c, rng, cx, cy, sx, sy, count, r0, r1);
+    }
+    c.blob(cx - n * 0.02, crown - n * 0.22, n * 0.15, n * 0.09, LEAF);
+}
+
+/// A sapling: a thin trunk, a couple of twigs and a small tuft of leaves. Small enough for a mouse to fell.
+fn sapling(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
+    let h = n * rng.range(0.55, 0.65);
+    let lean = rng.range(-0.06, 0.06) * n;
+    c.trunk(cx, gy, cx + lean, gy - h, rng.range(-0.03, 0.03) * n, (n * 0.07).max(2.0), (n * 0.035).max(1.0), TRUNK, false);
+    let top = (cx + lean, gy - h);
+    for side in [-1.0f32, 1.0] {
+        let y = gy - h * rng.range(0.4, 0.7);
+        let x = cx + lean * (gy - y) / h;
+        let (ex, ey) = (x + side * n * rng.range(0.12, 0.2), y - n * rng.range(0.06, 0.12));
+        c.line(x.round() as i32, y.round() as i32, ex.round() as i32, ey.round() as i32, TRUNK + 1);
+        c.blob(ex, ey - n * 0.03, n * 0.1, n * 0.08, LEAF);
+    }
+    c.blob(top.0, top.1 - n * 0.02, n * 0.15, n * 0.12, LEAF);
+}
+
+/// What is left after the cut: a wide stump with a pale cut face and growth rings, flared roots and wood chips.
+fn stump(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32, cx: f32) {
+    let w = n * rng.range(0.3, 0.36);
+    let h = n * rng.range(0.16, 0.22);
+    c.trunk(cx, gy, cx, gy - h, 0.0, w * 1.45, w, TRUNK, false);
+    for side in [-1.0f32, 1.0] {
+        c.trunk(cx + side * w * 0.5, gy - 1.0, cx + side * w * 0.95, gy + 1.0, 0.0, w * 0.3, w * 0.12, TRUNK, false);
+    }
+    c.bark(0x57a4);
+    let (fx, fy, rx, ry) = (cx, gy - h, w * 0.5, w * 0.2);
+    c.ellipse(fx, fy, rx, ry, PALE + 1);
+    for (i, k) in [0.8f32, 0.6, 0.42, 0.24].iter().enumerate() {
+        let slot = if i % 2 == 0 { PALE } else { PALE + 2 };
+        for a in 0..40 {
+            let t = a as f32 / 40.0 * 2.0 * PI;
+            c.set((fx + t.cos() * rx * k).round() as i32, (fy + t.sin() * ry * k).round() as i32, slot);
+        }
+    }
+    c.set(fx.round() as i32, fy.round() as i32, PALE);
+    for _ in 0..(3 + n as usize / 16) {
+        let x = cx + rng.range(-1.2, 1.2) * w;
+        c.set(x.round() as i32, (gy + rng.range(0.0, 1.0)).round() as i32, if rng.chance(0.5) { PALE + 2 } else { TRUNK + 2 });
+    }
+}
+
+/// The felled trunk lying on its side: a barked cylinder, a cut face at one end, stubs where the branches were.
+fn felled(c: &mut Canvas, rng: &mut Rng, n: f32, gy: f32) {
+    let r = n * rng.range(0.13, 0.16);
+    let (x0, x1) = (n * 0.08, n * 0.9);
+    let cy = gy - r;
+    for y in (cy - r).round() as i32..=(cy + r).round() as i32 {
+        let t = (y as f32 + 0.5 - cy) / r;
+        let half = r * (1.0 - t * t).sqrt().max(0.3);
+        let _ = half;
+        let slot = if t < -0.35 { TRUNK + 2 } else if t < 0.3 { TRUNK + 1 } else { TRUNK };
+        for x in x0.round() as i32..=x1.round() as i32 {
+            c.set(x, y, slot);
+        }
+    }
+    for y in (cy - r).round() as i32..=(cy + r).round() as i32 {
+        for x in x0.round() as i32..=x1.round() as i32 {
+            let s = c.get(x, y);
+            if hash(x / 3, y, 0x109) < 0.2 && s > TRUNK {
+                c.set(x, y, s - 1);
+            } else if hash(x, y, 0x10a) < 0.03 && s < TRUNK + 2 {
+                c.set(x, y, s + 1);
+            }
+        }
+    }
+    let fx = x1;
+    c.ellipse(fx, cy, r * 0.32, r, PALE + 1);
+    for (i, k) in [0.85f32, 0.62, 0.4].iter().enumerate() {
+        let slot = if i % 2 == 0 { PALE } else { PALE + 2 };
+        for a in 0..36 {
+            let t = a as f32 / 36.0 * 2.0 * PI;
+            c.set((fx + t.cos() * r * 0.32 * k).round() as i32, (cy + t.sin() * r * k).round() as i32, slot);
+        }
+    }
+    for _ in 0..3 {
+        let sx = rng.range(x0 + r, x1 - r * 2.0);
+        c.trunk(sx, cy - r + 1.0, sx + rng.range(-1.5, 1.5), cy - r - n * 0.06, 0.0, (n * 0.04).max(2.0), (n * 0.025).max(1.0), TRUNK, false);
     }
 }

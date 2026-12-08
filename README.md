@@ -12,7 +12,8 @@ This repository used to be a 12-sprite Flask and Pillow demo. It is now a standa
 
 - **Nine species:** oak, pine, palm, birch, willow, acacia, snag (dead tree), bush, saguaro.
 - **Eight palettes:** Meadow, Autumn, Tropical, Frost, Dusk, Handheld, Blossom, Noir.
-- **Six sizes:** 16, 24, 32, 48, 64, 96 pixels.
+- **Nine sizes:** 16, 24, 32, 48, 64, 96, and 128, 192, 256 for giant trees. At 96 and up an oak gets flared roots, a barked trunk, heavy limbs and a layered canopy.
+- **Four stages:** `grown`, `sapling`, `stump` (cut face with growth rings, roots, chips) and `log` (the felled trunk), for games where trees are cut down.
 - Lit canopies with ordered dithering, tapered shaded trunks, optional outline and ground shadow, optional blossoms.
 - Pages: **Studio** (hero grove and the generator), **Atlas** (every species by palette), **API**.
 
@@ -29,7 +30,7 @@ Plain GET, no key, no state, cached for a day.
 | `/api/forest.png` | a wide scene: sky, ground, three depths of trees |
 | `/api/catalog` | species, palettes and sizes |
 
-Parameters: `species`, `seed`, `palette`, `size`, `scale`, `outline`, `shadow`, `dither`, `bloom` (0 to 100), `bg`
+Parameters: `species`, `seed`, `palette`, `size`, `stage`, `scale`, `outline`, `shadow`, `dither`, `bloom` (0 to 100), `bg`
 (`none`, `sky` or hex), `cols`, `rows`, `w`, `h`. Bad values fall back to defaults rather than failing. The `/api-docs`
 page lists them all.
 
@@ -73,3 +74,8 @@ at 4x about 5 ms, the 160x68 forest at 8x about 5 ms (time to download, includin
   ```
 
 - Credit: work here is credited to SolutionsAsService only (see [CLAUDE.md](CLAUDE.md)).
+
+## Game sprites
+
+`cargo run --example game_trees -- <out-dir> [palette]` writes the set the Brine & Brie game loads: giant oaks, pines and
+birches (256 and 192 px), plus saplings, stumps and felled logs.

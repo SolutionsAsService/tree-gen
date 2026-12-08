@@ -1,4 +1,4 @@
-use super::palette::{LEAF, OUTLINE};
+use super::palette::{LEAF, OUTLINE, TRUNK};
 use super::{Rng, hash};
 
 pub struct Canvas {
@@ -125,6 +125,39 @@ impl Canvas {
                     slot = ramp;
                 }
                 self.set(x, y, slot);
+            }
+        }
+    }
+
+    pub fn ellipse(&mut self, cx: f32, cy: f32, rx: f32, ry: f32, slot: u8) {
+        for y in (cy - ry).floor() as i32..=(cy + ry).ceil() as i32 {
+            for x in (cx - rx).floor() as i32..=(cx + rx).ceil() as i32 {
+                let (dx, dy) = ((x as f32 + 0.5 - cx) / rx.max(0.5), (y as f32 + 0.5 - cy) / ry.max(0.5));
+                if dx * dx + dy * dy <= 1.0 {
+                    self.set(x, y, slot);
+                }
+            }
+        }
+    }
+
+    /// Bark on a big trunk: dark grooves in vertical runs and a few light flecks, so a tall trunk is not one flat ramp.
+    pub fn bark(&mut self, salt: u64) {
+        if self.n < 48 {
+            return;
+        }
+        let run = 3 + self.n / 40;
+        for y in 0..self.n {
+            for x in 0..self.n {
+                let s = self.get(x, y);
+                if !(TRUNK..=TRUNK + 2).contains(&s) {
+                    continue;
+                }
+                let groove = hash(x, y / run, salt) < 0.24;
+                if groove && s > TRUNK {
+                    self.set(x, y, s - 1);
+                } else if !groove && s < TRUNK + 2 && hash(x, y, salt ^ 3) < 0.035 {
+                    self.set(x, y, s + 1);
+                }
             }
         }
     }
