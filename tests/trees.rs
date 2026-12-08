@@ -1,0 +1,62 @@
+use app::trees::{self, Bg, Look, PALETTES, SIZES, SPECIES};
+
+fn look(species: trees::Species, seed: u64, size: u32) -> Look {
+    Look {
+        species,
+        seed,
+        size,
+        outline: true,
+        shadow: true,
+        dither: true,
+        bloom: 20,
+    }
+}
+
+#[test]
+fn the_same_seed_draws_the_same_tree() {
+    for sp in SPECIES {
+        let a = trees::tree_json(&look(sp, 7, 32), &PALETTES[0]);
+        let b = trees::tree_json(&look(sp, 7, 32), &PALETTES[0]);
+        assert_eq!(a, b, "{} is not deterministic", sp.id());
+    }
+}
+
+#[test]
+fn different_seeds_draw_different_trees() {
+    for sp in SPECIES {
+        let a = trees::tree_json(&look(sp, 1, 48), &PALETTES[0]);
+        let b = trees::tree_json(&look(sp, 2, 48), &PALETTES[0]);
+        assert_ne!(a, b, "{} ignores its seed", sp.id());
+    }
+}
+
+#[test]
+fn every_species_paints_something_at_every_size() {
+    for sp in SPECIES {
+        for size in SIZES {
+            let v: serde_json::Value =
+                serde_json::from_str(&trees::tree_json(&look(sp, 3, size), &PALETTES[0])).unwrap();
+            let rows = v["rows"].as_array().unwrap();
+            assert_eq!(rows.len(), size as usize);
+            let painted = rows
+                .iter()
+                .flat_map(|r| r.as_str().unwrap().chars())
+                .filter(|c| *c != '0')
+                .count();
+            assert!(painted > size as usize, "{} at {size} is nearly empty", sp.id());
+        }
+    }
+}
+
+#[test]
+fn outputs_are_valid_images() {
+    let l = look(SPECIES[2], 12, 32);
+    let png = trees::tree_png(&l, &PALETTES[2], 4, Bg::Sky);
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    let svg = trees::tree_svg(&l, &PALETTES[2], 4);
+    assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"));
+    let sheet = trees::sheet(&SPECIES, &l, &PALETTES[0], 9, 2, 2, Bg::None);
+    assert_eq!(&sheet[..4], b"\x89PNG");
+    let forest = trees::forest(&SPECIES, &l, &PALETTES[4], 160, 68, 2, false);
+    assert_eq!(&forest[..4], b"\x89PNG");
+}
