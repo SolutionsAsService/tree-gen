@@ -58,11 +58,13 @@ at 4x about 5 ms, the 160x68 forest at 8x about 5 ms (time to download, includin
 
 ## Notes
 
-- Deployment on Shadw: `fluid.json` runs the prebuilt static binary `bin/tree-gen` as one function (`runtime: rust`, the
-  zero-build lane), with `public/build/` committed so the host needs no Node or Cargo. Shadw gives the process `$PORT`;
-  `LARAVEL_CLOUD=1` makes the framework listen on it. With no `APP_KEY` and no `.env`, the server makes a random key at
-  start (the app keeps nothing in sessions), so no secret sits in `fluid.json`. Production mode needs `APP_URL` to match the
-  host, so change it in `fluid.json` if the site lives at another address.
+- Deployment on Shadw: a root `Dockerfile` runs the prebuilt static binary `bin/tree-gen` in a container (Shadw builds a
+  repo with a Dockerfile with podman and takes the port from `EXPOSE`; `FROM` is fully qualified). The server reads
+  `resources/views` at run time and serves `public/`, so both are copied into the image next to the binary; the earlier
+  `fluid.json` function setup started the binary without `resources/` in view and answered 500 on the pages. `LARAVEL_CLOUD=1`
+  makes the framework listen on `$PORT`. With no `APP_KEY` and no `.env`, the server makes a random key at start (the app
+  keeps nothing in sessions), so no secret sits in the image. Production mode needs `APP_URL` to match the host, so change
+  it in the `Dockerfile` if the site lives at another address.
 - After changing Rust or the frontend, rebuild and commit the artifacts:
 
   ```sh

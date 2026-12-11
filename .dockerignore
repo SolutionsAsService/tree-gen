@@ -1,0 +1,15 @@
+.git
+.github
+.agents
+target
+node_modules
+src
+tests
+tsconfig.json
+vite.config.ts
+package.json
+package-lock.json
+Cargo.lock
+Cargo.toml
+build.rs
+DESIGN-LOG.md
